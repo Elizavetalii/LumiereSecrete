@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::body})}">
+<body>
+
+<div th:if="${error}" style="color: red; margin-bottom: 15px; border: 1px solid red; padding: 10px; border-radius: 5px;">
+    <p th:text="${error}"></p>
+</div>
+<div>
+    <h1>Цвета</h1>
+
+    <form th:action="@{/colors/save}" method="post">
+        <input type="hidden" name="gemstoneid" th:value="${colorToEdit.gemstoneid}" th:if="${colorToEdit.gemstoneid != null}"/>
+        <input type="hidden" name="search" th:if="${param.search != null}" th:value="${param.search}"/>
+
+        <input type="text" name="namecolor" placeholder="Название цвета" required
+               th:value="${colorToEdit.namecolor}" />
+
+        <input type="color" name="colorcode" title="Выберите цвет" required
+               th:value="${colorToEdit.colorcode}" />
+
+        <button type="submit" th:text="${colorToEdit.gemstoneid != null} ? 'Обновить' : 'Сохранить'"></button>
+
+        <a th:if="${colorToEdit.gemstoneid != null}" th:href="@{/colors(search=${param.search})}">Отмена</a>
+    </form>
+
+    <form method="get" th:action="@{/colors}">
+        <input type="text" name="search" placeholder="Поиск..." th:value="${param.search}" />
+        <button type="submit">Фильтровать</button>
+    </form>
+
+    <table>
+        <thead>
+        <tr><th>ID</th><th>Название</th><th>Код</th><th>Действия</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${colors}" th:class="${c.gemstoneid == colorToEdit.gemstoneid ? 'table-warning' : ''}">
+            <td th:text="${c.gemstoneid}"></td>
+            <td th:text="${c.namecolor}"></td>
+            <td>
+                <span th:text="${c.colorcode}"
+                      th:style="'background-color:' + ${c.colorcode} + '; padding: 5px 10px; border-radius: 3px; color: #fff; text-shadow: 0 0 2px #000;'"></span>
+            </td>
+            <td>
+                <a th:href="@{'/colors/edit/' + ${c.gemstoneid}(search=${param.search})}">✏️ Редактировать</a> |
+                <a th:href="@{'/colors/delete/' + ${c.gemstoneid}(search=${param.search})}" onclick="return confirm('Удалить?')">❌ Удалить</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

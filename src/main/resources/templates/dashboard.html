@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: layout(~{::body})}">
+<body>
+
+<div sec:authorize="isAuthenticated()" class="dashboard-content">
+  <h1>Добро пожаловать в Lumière Secrète ✨</h1>
+
+  <p>Используйте меню слева для управления данными сайта.
+    Отображаемая информация зависит от вашей роли в системе.</p>
+
+  <!-- ✅ Блок для MANAGER -->
+  <div sec:authorize="hasRole('MANAGER')" class="metrics-grid">
+
+    <div class="metric-card">
+      <a th:href="@{/products}">
+        <h2>Товары</h2>
+        <div class="count" th:text="${productCount}">0</div>
+        <p>Всего товаров в каталоге</p>
+      </a>
+    </div>
+
+    <div class="metric-card">
+      <a th:href="@{/categories}">
+        <h2>Категории</h2>
+        <div class="count" th:text="${categoryCount}">0</div>
+        <p>Классификация ассортимента</p>
+      </a>
+    </div>
+
+    <div class="metric-card">
+      <a th:href="@{/variants}">
+        <h2>Варианты товаров</h2>
+        <div class="count" th:text="${variantCount}">0</div>
+        <p>Комбинации размеров и цветов</p>
+      </a>
+    </div>
+
+    <div class="metric-card">
+      <a th:href="@{/sizes}">
+        <h2>Размеры</h2>
+        <div class="count" th:text="${sizeCount}">0</div>
+        <p>Всего зарегистрированных размеров</p>
+      </a>
+    </div>
+
+    <div class="metric-card">
+      <a th:href="@{/colors}">
+        <h2>Цвета</h2>
+        <div class="count" th:text="${colorCount}">0</div>
+        <p>Доступные цветовые варианты</p>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- ✅ Блок для ADMIN -->
+  <div sec:authorize="hasRole('ADMIN')" class="metrics-grid">
+
+    <div class="metric-card">
+      <a th:href="@{/users}">
+        <h2>Пользователи</h2>
+        <div class="count" th:text="${userCount}">0</div>
+        <p>Зарегистрировано пользователей</p>
+      </a>
+    </div>
+
+    <div class="metric-card">
+      <a th:href="@{/stores}">
+        <h2>Магазины</h2>
+        <div class="count" th:text="${storeCount}">0</div>
+        <p>Активных точек продаж</p>
+      </a>
+    </div>
+
+    <div class="metric-card">
+      <a th:href="@{/addresses}">
+        <h2>Адреса</h2>
+        <div class="count" th:text="${addressCount}">0</div>
+        <p>Всего адресов в системе</p>
+      </a>
+    </div>
+
+    <div class="metric-card">
+      <a th:href="@{/userroles}">
+        <h2>Роли пользователей</h2>
+        <div class="count" th:text="${roleCount}">0</div>
+        <p>Всего ролей и назначений</p>
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<!-- 🔒 Если пользователь не авторизован -->
+<div sec:authorize="!isAuthenticated()" class="auth-message">
+  <p>Пожалуйста, <a th:href="@{/login}">войдите</a> в систему, чтобы получить доступ.</p>
+</div>
+
+</body>
+</html>

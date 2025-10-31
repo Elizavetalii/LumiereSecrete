@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::body})}">
+<body>
+
+<div th:if="${error}" style="color: red; margin-bottom: 15px; border: 1px solid red; padding: 10px; border-radius: 5px;">
+    <p th:text="${error}"></p>
+</div>
+
+<div>
+    <h1>Магазины</h1>
+
+    <form th:action="@{/stores/save}" method="post">
+        <!-- скрытое поле для ID при редактировании -->
+        <input type="hidden" name="storeid" th:value="${storeToEdit.storeid}" th:if="${storeToEdit.storeid != null}"/>
+
+        <div style="margin-bottom: 10px;">
+            <label>Название магазина:</label><br>
+            <input type="text" name="name" placeholder="Введите название" required
+                   th:value="${storeToEdit.name}" />
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <label>Часы работы:</label><br>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="time" id="openTime" name="openTime"
+                       th:value="${#strings.substringBefore(storeToEdit.businesshours, '–')}"
+                       required>
+                —
+                <input type="time" id="closeTime" name="closeTime"
+                       th:value="${#strings.substringAfter(storeToEdit.businesshours, '–')}"
+                       required>
+            </div>
+        </div>
+
+
+        <div style="margin-bottom: 10px;">
+            <label>Адрес:</label><br>
+            <select name="addressid" required>
+                <option value="">— выберите адрес —</option>
+                <option th:each="addr : ${address}"
+                        th:value="${addr.addressid}"
+                        th:text="${addr.city + ', ' + addr.street}"
+                        th:selected="${storeToEdit.addressid != null and storeToEdit.addressid == addr.addressid}">
+                </option>
+            </select>
+        </div>
+
+        <button type="submit" th:text="${storeToEdit.storeid != null} ? 'Обновить' : 'Добавить'"></button>
+        <a th:if="${storeToEdit.storeid != null}" th:href="@{/stores}">Отмена</a>
+    </form>
+
+    <hr>
+
+    <table border="1" cellpadding="8" cellspacing="0">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Название</th>
+            <th>Часы работы</th>
+            <th>Адрес</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${stores}" th:class="${storeToEdit != null and s.storeid == storeToEdit.storeid ? 'table-warning' : ''}">
+            <td th:text="${s.storeid}"></td>
+            <td th:text="${s.name}"></td>
+            <td th:text="${s.businesshours}"></td>
+            <td th:text="${s.city + ', ' + s.street}"></td>
+            <td>
+                <a th:href="@{'/stores/edit/' + ${s.storeid}}">✏️ Редактировать</a> |
+                <a th:href="@{'/stores/delete/' + ${s.storeid}}" onclick="return confirm('Удалить магазин?')">❌ Удалить</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

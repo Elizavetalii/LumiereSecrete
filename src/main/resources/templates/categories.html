@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::body})}">
+<body>
+
+<div th:if="${error}" style="color: red; margin-bottom: 15px; border: 1px solid red; padding: 10px; border-radius: 5px;">
+  <p th:text="${error}"></p>
+</div>
+
+<div>
+  <h1>Категории</h1>
+
+  <!-- Форма для добавления/редактирования -->
+  <form th:action="@{/categories/save}" method="post" style="margin-bottom: 20px; padding: 15px; border: 1px solid #ddd;">
+    <input type="hidden" name="categoryid" th:value="${categoryToEdit.categoryid}"/>
+    <input type="hidden" name="search" th:value="${search}"/>
+    <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+    <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+
+    <input type="text" name="name" placeholder="Название категории" required
+           th:value="${categoryToEdit.name}" style="padding: 8px; margin-right: 10px;"/>
+    <button type="submit" th:text="${categoryToEdit.categoryid != null} ? 'Обновить' : 'Сохранить'"
+            style="padding: 8px 15px; background: #007bff; color: white; border: none; border-radius: 4px;"></button>
+
+    <a th:if="${categoryToEdit.categoryid != null}"
+       th:href="@{/categories(search=${search}, sortBy=${sortBy}, sortDir=${sortDir})}"
+       style="margin-left: 10px; color: #6c757d;">Отмена</a>
+  </form>
+
+  <!-- Форма поиска -->
+  <form method="get" th:action="@{/categories}" style="margin-bottom: 20px;">
+    <input type="text" name="search" placeholder="Поиск..." th:value="${search}"
+           style="padding: 8px; margin-right: 10px;"/>
+    <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+    <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+    <button type="submit" style="padding: 8px 15px;">Фильтровать</button>
+    <a th:if="${search}" th:href="@{/categories}" style="margin-left: 10px;">Сбросить</a>
+  </form>
+
+  <!-- Форма для множественного удаления -->
+  <form th:action="@{/categories/delete-multiple}" method="post" id="delete-multiple-form">
+    <input type="hidden" name="search" th:value="${search}"/>
+    <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+    <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+
+    <table class="data-table" style="width: 100%; border-collapse: collapse;">
+      <thead>
+      <tr style="background: #f8f9fa;">
+        <th style="padding: 10px; border: 1px solid #dee2e6;"><input type="checkbox" id="select-all"/></th>
+        <th style="padding: 10px; border: 1px solid #dee2e6;">
+          <a th:href="@{/categories(search=${search}, sortBy='categoryid', sortDir=${(sortBy == 'categoryid' and sortDir == 'ASC') ? 'DESC' : 'ASC'})}">
+            ID <span th:if="${sortBy == 'categoryid'}" th:text="${sortDir == 'ASC' ? '▲' : '▼'}"></span>
+          </a>
+        </th>
+        <th style="padding: 10px; border: 1px solid #dee2e6;">
+          <a th:href="@{/categories(search=${search}, sortBy='name', sortDir=${(sortBy == 'name' and sortDir == 'ASC') ? 'DESC' : 'ASC'})}">
+            Название <span th:if="${sortBy == 'name'}" th:text="${sortDir == 'ASC' ? '▲' : '▼'}"></span>
+          </a>
+        </th>
+        <th style="padding: 10px; border: 1px solid #dee2e6;">Действия</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="c : ${categories}"
+          th:class="${c.categoryid == categoryToEdit.categoryid} ? 'table-warning' : ''"
+          th:style="${c.categoryid == categoryToEdit.categoryid} ? 'background: #fff3cd;' : ''">
+        <td style="padding: 10px; border: 1px solid #dee2e6; text-align: center;">
+          <input type="checkbox" name="ids" th:value="${c.categoryid}" class="select-item"/>
+        </td>
+        <td style="padding: 10px; border: 1px solid #dee2e6;" th:text="${c.categoryid}"></td>
+        <td style="padding: 10px; border: 1px solid #dee2e6;" th:text="${c.name}"></td>
+        <td style="padding: 10px; border: 1px solid #dee2e6;">
+          <a th:href="@{/categories(categoryid=${c.categoryid}, search=${search}, sortBy=${sortBy}, sortDir=${sortDir})}"
+             style="margin-right: 10px; color: #007bff;">✏️ Редактировать</a>
+          <a th:href="@{/categories/delete/{id}(id=${c.categoryid}, search=${search}, sortBy=${sortBy}, sortDir=${sortDir})}"
+             onclick="return confirm('Удалить категорию?')"
+             style="color: #dc3545;">❌ Удалить</a>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(categories)}">
+        <td colspan="4" style="padding: 20px; text-align: center; color: #6c757d;">
+          Категории не найдены
+        </td>
+      </tr>
+      </tbody>
+    </table>
+
+    <button type="submit" id="delete-multiple-btn" class="delete-btn" style="margin-top: 10px; padding: 8px 15px; background: #dc3545; color: white; border: none; border-radius: 4px;"
+            onclick="return confirm('Удалить выбранные категории?')" th:disabled="${#lists.isEmpty(categories)}">
+      Удалить выбранные
+    </button>
+  </form>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const selectAll = document.getElementById('select-all');
+      const checkboxes = document.querySelectorAll('.select-item');
+
+      selectAll.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = selectAll.checked);
+      });
+
+      // Обновляем состояние "Выбрать все"
+      checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+          const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+          const someChecked = Array.from(checkboxes).some(cb => cb.checked);
+          selectAll.checked = allChecked;
+          selectAll.indeterminate = someChecked && !allChecked;
+        });
+    });
+    });
+  </script>
+</div>
+</body>
+</html>

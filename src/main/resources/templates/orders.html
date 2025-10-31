@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::body})}">
+<body>
+<div class="crud-page">
+  <h1>Заказы</h1>
+
+  <form th:action="@{/orders/save}" method="post" class="crud-form">
+    <input type="hidden" name="orderid" th:value="${order.orderid}" />
+    <input type="number" name="totalamount" placeholder="Сумма" required step="0.01" />
+    <select name="userid">
+      <option th:each="u : ${users}" th:value="${u.userid}" th:text="${u.firstname + ' ' + u.lastname}"></option>
+    </select>
+    <select name="statusid">
+      <option th:each="s : ${statuses}" th:value="${s.statusid}" th:text="${s.namestatus}"></option>
+    </select>
+    <select name="storeid">
+      <option th:each="st : ${stores}" th:value="${st.storeid}" th:text="${st.name}"></option>
+    </select>
+    <button type="submit">Сохранить</button>
+  </form>
+
+  <table>
+    <thead>
+    <tr>
+      <th>ID</th><th>Пользователь</th><th>Магазин</th><th>Сумма</th><th>Статус</th><th>Действия</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="o : ${orders}">
+      <td th:text="${o.orderid}"></td>
+      <td th:text="${o.username}"></td>
+      <td th:text="${o.storename}"></td>
+      <td th:text="${o.totalamount}"></td>
+      <td th:text="${o.statusname}"></td>
+      <td>
+        <a th:href="@{'/orders/edit/' + ${o.orderid}}">Ред.</a>
+        <a th:href="@{'/orders/delete/' + ${o.orderid}}" onclick="return confirm('Удалить?')">Удалить</a>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

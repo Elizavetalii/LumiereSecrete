@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::body})}">
+<body>
+<div>
+    <h1>Варианты товаров</h1>
+
+    <form th:action="@{/variants/save}" method="post" th:object="${variant}" class="crud-form">
+        <input type="hidden" name="search" th:if="${param.search != null}" th:value="${param.search}"/>
+        <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+        <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+
+        <input type="hidden" th:field="*{productvariantid}" />
+
+        <select th:field="*{productid}" required>
+            <option value="">Товар</option>
+            <option th:each="p : ${products}" th:value="${p.productid}" th:text="${p.name}"></option>
+        </select>
+
+        <select th:field="*{colorid}">
+            <option value="">Цвет</option>
+            <option th:each="c : ${colors}" th:value="${c.gemstoneid}" th:text="${c.namecolor}"></option>
+        </select>
+
+        <select th:field="*{sizeid}">
+            <option value="">Размер</option>
+            <option th:each="s : ${sizes}" th:value="${s.sizeid}" th:text="${s.size}"></option>
+        </select>
+
+        <input type="text" th:field="*{structure}" placeholder="Структура" />
+
+        <!-- Поле ЦЕНА -->
+        <div class="form-group" th:classappend="${#fields.hasErrors('price')} ? 'has-error' : ''">
+            <input type="number" step="0.01" th:field="*{price}" placeholder="Цена" required />
+            <span th:if="${#fields.hasErrors('price')}" th:errors="*{price}" style="color: red; display: block; margin-top: 5px; font-size: 0.9em;"></span>
+        </div>
+
+
+        <!-- Поле КОЛИЧЕСТВО -->
+        <div class="form-group" th:classappend="${#fields.hasErrors('quantity')} ? 'has-error' : ''">
+            <input type="number" th:field="*{quantity}" placeholder="Количество" required />
+            <span th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}" style="color: red; display: block; margin-top: 5px; font-size: 0.9em;"></span>
+        </div>
+
+        <input type="text" th:field="*{photo}" placeholder="URL фото" />
+        <input type="text" th:field="*{description}" placeholder="Описание" />
+
+        <select th:field="*{storeid}">
+            <option value="">Магазин</option>
+            <option th:each="st : ${stores}" th:value="${st.storeid}" th:text="${st.name}"></option>
+        </select>
+
+        <button type="submit" th:text="*{productvariantid} != null ? 'Обновить' : 'Сохранить'"></button>
+        <a th:if="*{productvariantid != null}"
+           th:href="@{/variants(search=${param.search}, sortBy=${sortBy}, sortDir=${sortDir})}">Отмена</a>
+    </form>
+
+    <form method="get" th:action="@{/variants}" class="filter-form" style="display: flex; gap: 10px; margin-bottom: 15px;">
+        <input type="text" name="search" placeholder="Поиск по товару, цвету, размеру, магазину..."
+               th:value="${param.search}" style="flex-grow: 1;"/>
+
+        <select name="sortBy">
+            <option value="productvariantid" th:selected="${sortBy == 'productvariantid'}">Сортировать по ID</option>
+            <option value="productname" th:selected="${sortBy == 'productname'}">Сортировать по Товару</option>
+            <option value="colorname" th:selected="${sortBy == 'colorname'}">Сортировать по Цвету</option>
+            <option value="sizename" th:selected="${sortBy == 'sizename'}">Сортировать по Размеру</option>
+            <option value="price" th:selected="${sortBy == 'price'}">Сортировать по Цене</option>
+            <option value="quantity" th:selected="${sortBy == 'quantity'}">Сортировать по Количеству</option>
+            <option value="storename" th:selected="${sortBy == 'storename'}">Сортировать по Магазину</option>
+        </select>
+
+        <select name="sortDir">
+            <option value="ASC" th:selected="${sortDir == 'ASC'}">По возрастанию (ASC)</option>
+            <option value="DESC" th:selected="${sortDir == 'DESC'}">По убыванию (DESC)</option>
+        </select>
+
+        <button type="submit">Применить</button>
+    </form>
+
+    <form th:action="@{/variants/delete-multiple}" method="post" id="delete-multiple-form">
+        <input type="hidden" name="search" th:if="${param.search != null}" th:value="${param.search}"/>
+        <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+        <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+
+        <table>
+            <thead>
+            <tr>
+                <th><input type="checkbox" id="select-all"/></th>
+                <th>ID</th>
+                <th>Товар</th>
+                <th>Цвет</th>
+                <th>Размер</th>
+                <th>Цена</th>
+                <th>Количество</th>
+                <th>Магазин</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="v : ${variants}" th:class="${v.productvariantid == variant.productvariantid ? 'table-warning' : ''}">
+                <td><input type="checkbox" name="ids" th:value="${v.productvariantid}" class="select-item"/></td>
+                <td th:text="${v.productvariantid}"></td>
+                <td th:text="${v.productname}"></td>
+                <td th:text="${v.colorname}"></td>
+                <td th:text="${v.sizename}"></td>
+                <td th:text="${v.price}"></td>
+                <td th:text="${v.quantity}"></td>
+                <td th:text="${v.storename}"></td>
+                <td>
+                    <a th:href="@{'/variants/edit/' + ${v.productvariantid}(search=${param.search}, sortBy=${sortBy}, sortDir=${sortDir})}">✏️ Редактировать</a> |
+                    <a th:href="@{'/variants/delete/' + ${v.productvariantid}(search=${param.search}, sortBy=${sortBy}, sortDir=${sortDir})}"
+                       onclick="return confirm('Удалить?')">❌ Удалить</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <button type="submit" id="delete-multiple-btn" class="delete-btn" style="margin-top: 10px;"
+                onclick="return confirm('Удалить выбранные?')">
+            Удалить выбранные
+        </button>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectAll = document.getElementById('select-all');
+            const checkboxes = document.querySelectorAll('.select-item');
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function() {
+                    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+                });
+            }
+        });
+    </script>
+</div>
+</body>
+</html>

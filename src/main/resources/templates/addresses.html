@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::body})}">
+<body>
+
+<div th:if="${error}"
+     style="color: red; margin-bottom: 15px; border: 1px solid red; padding: 10px; border-radius: 5px;">
+    <p th:text="${error}"></p>
+</div>
+
+<div th:if="${success}"
+     style="color: green; margin-bottom: 15px; border: 1px solid green; padding: 10px; border-radius: 5px;">
+    <p th:text="${success}"></p>
+</div>
+
+<div class="crud-page">
+    <h1>Адреса</h1>
+
+    <!-- === Форма добавления / редактирования === -->
+    <form th:action="@{/addresses/save}" th:object="${address}" method="post" class="crud-form">
+        <input type="hidden" th:if="*{id != null}" th:field="*{id}" />
+
+        <input type="text" th:field="*{city}" placeholder="Город" required minlength="2" />
+        <input type="text" th:field="*{street}" placeholder="Улица" required />
+
+        <button type="submit" th:text="*{id != null} ? 'Обновить' : 'Сохранить'"></button>
+        <a th:if="*{id != null}" th:href="@{/addresses}">Отмена</a>
+    </form>
+
+    <hr style="margin: 15px 0;">
+
+
+    <form th:action="@{/addresses/delete-multiple}" method="post" class="crud-form">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3>Список адресов</h3>
+            <button type="submit">
+                Удалить выбранные
+            </button>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+            <tr style="background-color: #f3f3f3;">
+                <th></th>
+                <th>ID</th>
+                <th>Город</th>
+                <th>Улица</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${addresses}">
+                <td style="text-align: center;">
+                    <input type="checkbox" name="ids" th:value="${a.id}" />
+                </td>
+                <td th:text="${a.id}" style="border-top: 1px solid #ddd; padding: 5px;"></td>
+                <td th:text="${a.city}" style="border-top: 1px solid #ddd; padding: 5px;"></td>
+                <td th:text="${a.street}" style="border-top: 1px solid #ddd; padding: 5px;"></td>
+                <td style="border-top: 1px solid #ddd; padding: 5px;">
+                    <a th:href="@{'/addresses/edit/' + ${a.id}}">✏️</a>
+                    <a th:href="@{'/addresses/delete/' + ${a.id}}"
+                       onclick="return confirm('Удалить этот адрес?')">🗑️</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </form>
+</div>
+
+</body>
+</html>

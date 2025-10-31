@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::body})}">
+<body>
+<div>
+
+    <h1>Пользователи — Роли</h1>
+
+    <form th:action="@{/userroles/save}" method="post">
+        <input type="hidden" name="userroleid"
+               th:value="${userRoleToEdit.userroleid}" th:if="${userRoleToEdit.userroleid != null}" />
+
+        <label>Пользователь (Email):</label>
+        <select name="userid" required>
+            <option th:each="u : ${users}"
+                    th:value="${u.userid}"
+                    th:text="${u.email}"
+                    th:selected="${u.userid == userRoleToEdit.userid}">
+            </option>
+        </select>
+
+        <label>Роль:</label>
+        <select name="roleid" required>
+            <option th:each="r : ${roles}"
+                    th:value="${r.roleid}"
+                    th:text="${r.rolename}"
+                    th:selected="${r.roleid == userRoleToEdit.roleid}">
+            </option>
+        </select>
+
+        <button type="submit"
+                th:text="${userRoleToEdit.userroleid != null} ? 'Обновить' : 'Добавить'">
+        </button>
+
+        <a th:if="${userRoleToEdit.userroleid != null}" th:href="@{/userroles}">Отмена</a>
+    </form>
+
+
+    <hr/>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Пользователь (Email)</th>
+            <th>Роль</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="ur : ${userroles}">
+            <td th:text="${ur.userroleid}"></td>
+            <td th:text="${ur.useremail}"></td>
+            <td th:text="${ur.rolename}"></td>
+            <td>
+                <a th:href="@{'/userroles/edit/' + ${ur.userroleid}}">✏️</a> |
+                <a th:href="@{'/userroles/delete/' + ${ur.userroleid}}" onclick="return confirm('Удалить?')">❌</a>
+            </td>
+        </tr>
+
+        </tbody>
+    </table>
+
+
+</div>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Корзина')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">🛒 Ваша корзина</h2>
+                <span class="badge bg-primary fs-6" th:text="${cartItems.size() + ' товар(а)'}"></span>
+            </div>
+
+            <div th:if="${#lists.isEmpty(cartItems)}" class="text-center py-5">
+                <div class="empty-cart">
+                    <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">Корзина пуста</h4>
+                    <p class="text-muted mb-4">Добавьте товары из каталога, чтобы сделать заказ</p>
+                    <a th:href="@{/catalog}" class="btn btn-primary btn-lg">Перейти в каталог</a>
+                </div>
+            </div>
+
+            <div th:unless="${#lists.isEmpty(cartItems)}" class="cart-items">
+                <div th:each="item : ${cartItems}" class="card mb-3 cart-item" th:attr="data-item-id=${item.id}">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <!-- Картинка товара -->
+                            <div class="col-md-2">
+                                <img th:if="${item.productVariant?.photo}"
+                                     th:src="${item.productVariant.photo}"
+                                     alt="Изображение товара"
+                                     class="img-fluid rounded"
+                                     style="height: 80px; object-fit: cover;">
+                                <img th:unless="${item.productVariant?.photo}"
+                                     src="/images/no-image.jpg"
+                                     alt="Нет изображения"
+                                     class="img-fluid rounded"
+                                     style="height: 80px; object-fit: cover;">
+                            </div>
+
+                            <!-- Информация о товаре -->
+                            <div class="col-md-4">
+                                <h6 class="card-title mb-1" th:text="${item.productVariant?.product?.name ?: 'Без названия'}"></h6>
+                                <p class="text-muted small mb-0" th:if="${item.productVariant?.description}"
+                                   th:text="${item.productVariant.description}"></p>
+                                <p class="text-muted small mb-0" th:unless="${item.productVariant?.description}">
+                                    Описание отсутствует
+                                </p>
+                            </div>
+
+                            <!-- Цена -->
+                            <div class="col-md-2 text-center">
+                                <span class="h6 item-price" th:text="'₽' + ${#numbers.formatDecimal(item.price, 0, 'COMMA', 2, 'POINT')}"></span>
+                            </div>
+
+                            <!-- Количество -->
+                            <div class="col-md-2">
+                                <div class="quantity-controls d-flex align-items-center justify-content-center">
+                                    <button class="btn btn-outline-secondary btn-sm minus-btn"
+                                            style="width: 36px; height: 36px;">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <span class="quantity mx-3 fw-bold" th:text="${item.quantity}"
+                                          style="min-width: 30px; text-align: center;"></span>
+                                    <button class="btn btn-outline-secondary btn-sm plus-btn"
+                                            style="width: 36px; height: 36px;">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Сумма и удаление -->
+                            <div class="col-md-2 text-center">
+                                <div class="d-flex flex-column align-items-center">
+                                    <span class="h6 text-primary item-total mb-2"
+                                          th:text="'₽' + ${#numbers.formatDecimal(item.price * item.quantity, 0, 'COMMA', 2, 'POINT')}"></span>
+                                    <button class="btn btn-outline-danger btn-sm remove-btn"
+                                            style="width: 36px; height: 36px;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Боковая панель с итогами -->
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 100px;">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">📋 Итоги заказа</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Товары (<span th:text="${cartItems.size()}">0</span> шт.):</span>
+                        <span id="subtotal" th:text="'₽' + ${#numbers.formatDecimal(total, 0, 'COMMA', 2, 'POINT')}"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Доставка:</span>
+                        <span class="text-success">Бесплатно</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>Итого:</strong>
+                        <strong class="h5 text-primary" id="total-amount"
+                                th:text="'₽' + ${#numbers.formatDecimal(total, 0, 'COMMA', 2, 'POINT')}"></strong>
+                    </div>
+                    <button class="btn btn-primary w-100 btn-lg mb-3" onclick="checkout()">
+                        <i class="fas fa-credit-card me-2"></i>Оформить заказ
+                    </button>
+                    <a th:href="@{/catalog}" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-arrow-left me-2"></i>Продолжить покупки
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+<!-- Toast для уведомлений -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header">
+            <i class="fas fa-info-circle text-primary me-2"></i>
+            <strong class="me-auto">Уведомление</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body" id="toast-message"></div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeCart();
+    });
+
+    function initializeCart() {
+        // Обработчики для кнопок +/-
+        document.querySelectorAll('.plus-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const itemElement = this.closest('.cart-item');
+                updateQuantity(itemElement, 1);
+            });
+    });
+
+        document.querySelectorAll('.minus-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const itemElement = this.closest('.cart-item');
+                updateQuantity(itemElement, -1);
+            });
+    });
+
+        // Обработчики для кнопок удаления
+        document.querySelectorAll('.remove-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const itemElement = this.closest('.cart-item');
+                removeItem(itemElement);
+            });
+    });
+    }
+
+    async function updateQuantity(itemElement, delta) {
+        const itemId = itemElement.getAttribute('data-item-id');
+        const quantityEl = itemElement.querySelector('.quantity');
+        const currentQuantity = parseInt(quantityEl.textContent);
+        const newQuantity = currentQuantity + delta;
+
+        if (newQuantity < 1) {
+            await removeItem(itemElement);
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/cart/update/${itemId}?quantity=${newQuantity}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'same-origin'
+            });
+
+            if (response.status === 401) {
+                showToast('Пожалуйста, авторизуйтесь для изменения корзины', 'warning');
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error('Ошибка обновления количества');
+            }
+
+            // Обновляем интерфейс
+            quantityEl.textContent = newQuantity;
+
+            // Получаем новую общую сумму из ответа
+            const totalAmount = await response.text();
+            updateTotals(totalAmount);
+
+            // Пересчитываем сумму для конкретного товара
+            updateItemTotal(itemElement);
+
+            showToast('Количество обновлено', 'success');
+
+        } catch (error) {
+            console.error('Error:', error);
+            showToast('Ошибка при обновлении количества', 'error');
+        }
+    }
+
+    async function removeItem(itemElement) {
+        const itemId = itemElement.getAttribute('data-item-id');
+
+        if (!confirm('Удалить товар из корзины?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/cart/remove/${itemId}`, {
+                method: 'DELETE',
+                credentials: 'same-origin'
+            });
+
+            if (response.status === 401) {
+                showToast('Пожалуйста, авторизуйтесь', 'warning');
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error('Ошибка удаления товара');
+            }
+
+            // Анимация удаления
+            itemElement.style.transition = 'all 0.3s ease';
+            itemElement.style.opacity = '0';
+            itemElement.style.height = itemElement.offsetHeight + 'px';
+
+            setTimeout(() => {
+                itemElement.style.height = '0';
+            itemElement.style.margin = '0';
+            itemElement.style.padding = '0';
+        }, 50);
+
+            setTimeout(() => {
+                itemElement.remove();
+            updateCartBadge();
+            checkEmptyCart();
+        }, 300);
+
+            showToast('Товар удален из корзины', 'success');
+
+        } catch (error) {
+            console.error('Error:', error);
+            showToast('Ошибка при удалении товара', 'error');
+        }
+    }
+
+    function updateItemTotal(itemElement) {
+        const quantity = parseInt(itemElement.querySelector('.quantity').textContent);
+        const price = parseFloat(itemElement.querySelector('.item-price').textContent.replace('₽', '').replace(',', ''));
+        const total = quantity * price;
+
+        itemElement.querySelector('.item-total').textContent =
+            '₽' + total.toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    function updateTotals(totalAmount) {
+        const total = parseFloat(totalAmount);
+        document.getElementById('subtotal').textContent =
+            '₽' + total.toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        document.getElementById('total-amount').textContent =
+            '₽' + total.toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    function updateCartBadge() {
+        const cartItems = document.querySelectorAll('.cart-item');
+        const badge = document.querySelector('.badge');
+        if (badge) {
+            badge.textContent = cartItems.length + ' товар(а)';
+        }
+    }
+
+    function checkEmptyCart() {
+        const cartItems = document.querySelectorAll('.cart-item');
+        if (cartItems.length === 0) {
+            // Можно добавить редирект или показать сообщение о пустой корзине
+            setTimeout(() => {
+                window.location.reload();
+        }, 1000);
+        }
+    }
+
+    function showToast(message, type = 'info') {
+        const toastEl = document.getElementById('liveToast');
+        const toastMessage = document.getElementById('toast-message');
+
+        // Устанавливаем цвет в зависимости от типа
+        const toast = new bootstrap.Toast(toastEl);
+        toastMessage.textContent = message;
+
+        // Меняем иконку в зависимости от типа
+        const icon = toastEl.querySelector('.fas');
+        icon.className = type === 'success' ? 'fas fa-check-circle text-success me-2' :
+            type === 'error' ? 'fas fa-exclamation-circle text-danger me-2' :
+                type === 'warning' ? 'fas fa-exclamation-triangle text-warning me-2' :
+                    'fas fa-info-circle text-primary me-2';
+
+        toast.show();
+    }
+
+    function checkout() {
+        showToast('Функция оформления заказа в разработке', 'info');
+        // Здесь будет логика оформления заказа
+    }
+</script>
+
+<style>
+    .cart-item {
+        transition: all 0.3s ease;
+        border: 1px solid #e9ecef;
+    }
+
+    .cart-item:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        border-color: #007bff;
+    }
+
+    .quantity-controls .btn {
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .empty-cart {
+        padding: 3rem 1rem;
+    }
+
+    .sticky-top {
+        z-index: 1020;
+    }
+
+    .item-price, .item-total {
+        font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+        .cart-item .row > div {
+            margin-bottom: 1rem;
+        }
+
+        .quantity-controls {
+            justify-content: center !important;
+        }
+    }
+</style>
+
+</body>
+</html>

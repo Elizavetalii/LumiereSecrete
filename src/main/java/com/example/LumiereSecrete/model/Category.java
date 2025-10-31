@@ -1,0 +1,16 @@
+package com.example.LumiereSecrete.model;
+
+        import jakarta.persistence.*;
+        import lombok.Data;
+
+@Data
+@Entity
+@Table(name = "Categories")
+public class Category {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "CategoryID")
+    private Long id;
+
+    private String name;
+}

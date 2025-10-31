@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::body})}">
+<body>
+
+<div th:if="${error}" style="color: red; margin-bottom: 15px; border: 1px solid red; padding: 10px; border-radius: 5px;">
+  <p th:text="${error}"></p>
+</div>
+<div>
+
+  <h1>Пользователи</h1>
+
+  <!-- ---------------- Errors ---------------- -->
+  <div th:if="${errors}" class="alert alert-danger">
+    <ul>
+      <li th:each="err : ${errors}" th:text="${err}"></li>
+    </ul>
+  </div>
+
+  <!-- ---------------- Search ---------------- -->
+  <form  method="get" th:action="@{/users}">
+    <div class="input-group">
+      <input type="text" class="form-control" placeholder="Поиск..." name="search" th:value="${param.search}">
+      <button class="btn btn-primary" type="submit">Поиск</button>
+    </div>
+  </form>
+
+  <!-- ---------------- User Form ---------------- -->
+  <div>
+    <div class="card-header" th:text="${user.id} != null ? 'Редактировать пользователя' : 'Новый пользователь'"></div>
+    <div class="card-body">
+      <form method="post" th:action="@{/users/save}">
+        <input type="hidden" name="id" th:value="${user.id}"/>
+        <input type="hidden" name="search" th:value="${param.search}"/>
+        <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+        <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+
+        <div class="mb-3">
+          <label class="form-label">Имя</label>
+          <input type="text" class="form-control" name="firstName" th:value="${user.firstName}" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Фамилия</label>
+          <input type="text" class="form-control" name="lastName" th:value="${user.lastName}" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" name="email" th:value="${user.email}" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Пароль</label>
+          <input type="password" class="form-control" name="password"
+                 th:attr="placeholder=${user.id} != null ? 'Оставьте пустым для сохранения старого' : ''">
+        </div>
+
+        <button type="submit" class="btn btn-success">Сохранить</button>
+        <a th:href="@{/users}" class="btn btn-secondary">Очистить</a>
+      </form>
+    </div>
+  </div>
+
+  <!-- ---------------- Users Table ---------------- -->
+  <table class="table table-bordered">
+    <thead>
+    <tr>
+      <th><a th:href="@{/users(sortBy='id', sortDir=${sortBy == 'id' && sortDir=='ASC' ? 'DESC' : 'ASC'}, search=${param.search})}">ID</a></th>
+      <th><a th:href="@{/users(sortBy='firstName', sortDir=${sortBy == 'firstName' && sortDir=='ASC' ? 'DESC' : 'ASC'}, search=${param.search})}">Имя</a></th>
+      <th><a th:href="@{/users(sortBy='lastName', sortDir=${sortBy == 'lastName' && sortDir=='ASC' ? 'DESC' : 'ASC'}, search=${param.search})}">Фамилия</a></th>
+      <th><a th:href="@{/users(sortBy='email', sortDir=${sortBy == 'email' && sortDir=='ASC' ? 'DESC' : 'ASC'}, search=${param.search})}">Email</a></th>
+      <th>Действия</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="u : ${users}">
+      <td th:text="${u['UserID']}"></td>
+      <td th:text="${u['FirstName']}"></td>
+      <td th:text="${u['LastName']}"></td>
+      <td th:text="${u['Email']}"></td>
+      <td>
+        <a th:href="@{/users/edit/{id}(id=${u['UserID']}, search=${param.search}, sortBy=${sortBy}, sortDir=${sortDir})}" class="btn btn-primary btn-sm">Редактировать</a>
+        <a th:href="@{/users/delete/{id}(id=${u['UserID']}, search=${param.search}, sortBy=${sortBy}, sortDir=${sortDir})}" class="btn btn-danger btn-sm" onclick="return confirm('Удалить пользователя?')">Удалить</a>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+
+</div>
+</body>
+</html>

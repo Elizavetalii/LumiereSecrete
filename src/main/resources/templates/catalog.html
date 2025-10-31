@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Каталог товаров')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<div class="container my-4">
+    <h2 class="text-center mb-4">Каталог товаров</h2>
+    <div id="product-container" class="row g-4"></div>
+
+    <div id="empty-message" class="text-center mt-5 d-none">
+        <h5>Товары пока не добавлены 🕊️</h5>
+    </div>
+</div>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+<script th:inline="javascript">
+    // Получаем список ID товаров в корзине из Thymeleaf в JS
+    const cartVariantIds = /*[[${cartVariantIds}]]*/ [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            // Запрашиваем каталог через API
+            const response = await fetch("/api/catalog", { credentials: "same-origin" });
+    const products = await response.json();
+
+    const container = document.getElementById("product-container");
+    const emptyMsg = document.getElementById("empty-message");
+
+    if (!products.length) {
+        emptyMsg.classList.remove("d-none");
+        return;
+    }
+
+    products.forEach(p => {
+        // !!! ИСПРАВЛЕНИЕ ДЛЯ URL ФОТО: используем p.photo напрямую
+        const imgSrc = p.photo ? p.photo : "/images/no-image.jpg";
+
+    const name = p.product?.name ?? "Без названия";
+    const price = p.price ? `${p.price} ₽` : "Цена не указана";
+    const desc = p.description ?? "";
+
+    // Проверяем, есть ли товар в корзине (для отображения статуса)
+    const isInCart = cartVariantIds.includes(p.id);
+    const btnClass = isInCart ? "btn-outline-success" : "btn-dark";
+    const btnText = isInCart ? "✔ В корзине" : "🛒 Добавить";
+    const btnDisabled = isInCart ? "disabled" : "";
+
+    const card = `
+                    <div class="col-md-4 col-lg-3">
+                      <div class="card product-card h-100 shadow-sm text-center">
+                        <img src="${imgSrc}" alt="${name}" class="card-img-top" style="height: 200px; object-fit: cover;">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                          <div>
+                            <h5 class="card-title">${name}</h5>
+                            <p class="text-muted small">${desc}</p>
+                          </div>
+                          <div>
+                            <p class="product-price fw-bold mb-2">${price}</p>
+                            <button class="btn ${btnClass} w-100"
+                                    onclick="addToCart(${p.id}, this)"
+                                    ${btnDisabled}>${btnText}</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>`;
+    container.insertAdjacentHTML("beforeend", card);
+    });
+    } catch (err) {
+        console.error("Ошибка загрузки каталога:", err);
+    }
+    });
+
+    async function addToCart(id, button) {
+        try {
+            const res = await fetch(`/api/cart/add/${id}`, {
+                method: "POST",
+                credentials: "same-origin"
+            });
+
+            if (res.ok) {
+                // Если добавление успешно, обновляем кнопку и добавляем ID в список
+                button.textContent = "✔ В корзине";
+                button.classList.remove("btn-dark");
+                button.classList.add("btn-outline-success");
+                button.disabled = true;
+
+                if (!cartVariantIds.includes(id)) {
+                    cartVariantIds.push(id);
+                }
+
+                showToast("Товар добавлен в корзину!");
+            } else if (res.status === 401) {
+                showToast("Пожалуйста, авторизуйтесь.");
+            } else {
+                showToast("Ошибка добавления товара.");
+            }
+        } catch (e) {
+            console.error(e);
+            showToast("Ошибка сети.");
+        }
+    }
+
+    function showToast(message) {
+        const toast = document.createElement("div");
+        toast.className = "toast align-items-center text-bg-dark border-0 show position-fixed bottom-0 end-0 m-4";
+        toast.innerHTML = `
+  <div class="d-flex">
+    <div class="toast-body">${message}</div>
+    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+  </div>`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2500);
+    }
+</script>
+
+</body>
+</html>

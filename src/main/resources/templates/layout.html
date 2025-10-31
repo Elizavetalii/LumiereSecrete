@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="layout(content)">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lumière Secrète Admin</title>
+  <!-- ✅ Подключение CSS - КРИТИЧЕСКИЙ ШАГ. Файл должен быть в static/css/ -->
+  <link rel="stylesheet" th:href="@{/css/style.css}" />
+</head>
+<body>
+<div class="dashboard-container">
+
+  <!-- Sidebar: Виден только если пользователь АВТОРИЗОВАН -->
+  <aside class="sidebar" sec:authorize="isAuthenticated()">
+    <h2>Lumière Secrète</h2>
+    <nav>
+      <a th:href="@{/dashboard}">Главная</a>
+
+      <!-- Меню для Менеджеров и Админов -->
+      <div sec:authorize="hasAnyRole('MANAGER')">
+
+        <hr class="nav-separator">
+        <a th:href="@{/categories}">Категории</a>
+        <a th:href="@{/products}">Товары</a>
+        <a th:href="@{/colors}">Цвета</a>
+        <a th:href="@{/sizes}">Размеры</a>
+        <a th:href="@{/variants}">Варианты товаров</a>
+      </div>
+
+      <!-- Меню только для Админов -->
+      <div sec:authorize="hasRole('ADMIN')">
+        <hr class="nav-separator">
+        <a th:href="@{/users}">Пользователи</a>
+        <a th:href="@{/userroles}">Пользователи - роли</a>
+        <hr class="nav-separator">
+        <a th:href="@{/stores}">Магазины</a>
+        <a th:href="@{/addresses}">Адреса</a>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="content">
+
+    <!-- БЛОК АУТЕНТИФИКАЦИИ В ВЕРХНЕМ УГЛУ -->
+    <div class="auth-header">
+      <!-- Кнопки/Выход видны независимо от Sidebar -->
+      <div sec:authorize="isAuthenticated()">
+           <span class="user-welcome">
+    Привет, <span sec:authentication="name">Пользователь</span>!
+</span>
+        <a th:href="@{/logout}" class="btn-logout">Выход</a>
+      </div>
+
+      <!-- Кнопки Вход/Регистрация видны, только если НЕ АВТОРИЗОВАН -->
+      <div sec:authorize="!isAuthenticated()">
+        <button class="btn" onclick="showLoginModal()">Вход</button>
+        <button class="btn btn-primary" onclick="showRegisterModal()">Регистрация</button>
+      </div>
+    </div>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ СТРАНИЦЫ -->
+    <div th:replace="${content}"></div>
+  </main>
+</div>
+
+<!-- ✅ ВСТАВЛЯЕМ ФРАГМЕНТЫ МОДАЛЬНЫХ ОКОН (Они должны быть в папке fragments/) -->
+<div th:replace="~{fragments/loginModal :: loginForm}"></div>
+<div th:replace="~{fragments/registerModal :: registerForm}"></div>
+
+<!-- ✅ ВСТРОЕННЫЙ JS ДЛЯ УПРАВЛЕНИЯ МОДАЛЬНЫМИ ОКНАМИ -->
+<script>
+  // 1. Функции открытия/закрытия
+  window.showLoginModal = function() {
+    // Убеждаемся, что модальные окна существуют перед тем, как их показывать
+    const loginModal = document.getElementById('loginModal');
+    const registerModal = document.getElementById('registerModal');
+
+    if (registerModal) registerModal.style.display = "none";
+    if (loginModal) loginModal.style.display = "block";
+  }
+
+  window.showRegisterModal = function() {
+    const loginModal = document.getElementById('loginModal');
+    const registerModal = document.getElementById('registerModal');
+
+    if (loginModal) loginModal.style.display = "none";
+    if (registerModal) registerModal.style.display = "block";
+  }
+
+  window.closeModal = function(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+      modal.style.display = "none";
+    }
+  }
+
+  // 2. АВТОМАТИЧЕСКОЕ ОТКРЫТИЕ ПРИ ЗАГРУЗКЕ
+  document.addEventListener('DOMContentLoaded', function() {
+
+    // Эта логика отвечает за показ модального окна, когда Spring Security
+    // перенаправляет на /login?error или /register
+
+    const path = window.location.pathname;
+    const urlParams = new URLSearchParams(window.location.search);
+
+    // Проверяем ошибки валидации DTO
+    const registerErrors = document.querySelectorAll('#registerModal .error-message');
+    let hasValidationErrors = Array.from(registerErrors).some(msg => msg.textContent.trim().length > 0);
+
+    if (hasValidationErrors || path === '/register') {
+      // Показываем регистрацию, если есть ошибки или мы на /register
+      showRegisterModal();
+    } else if (path === '/login' || urlParams.has('error') || urlParams.has('success')) {
+      // Показываем вход, если мы на /login или пришел редирект с ошибкой/успехом
+      showLoginModal();
+    }
+  });
+</script>
+
+</body>
+</html>
